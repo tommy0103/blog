@@ -62,7 +62,7 @@ const mdxComponents = {
 export async function renderMdx(source: string) {
   const { default: MDXContent } = await evaluate(source, {
     ...runtime,
-    remarkPlugins: [remarkGfm],
+    remarkPlugins: [[remarkGfm, { singleTilde: false }]],
   });
 
   return <MDXContent components={mdxComponents} />;
