@@ -77,7 +77,9 @@ Agent 可以提出一个假设，寻找支持这一假设的证据，检查检�
 
 随着历史不断增长，Agent 是否最终会被庞大的信息量所淹没？复杂的记忆整理机制是否会成为一种必然？
 
-为了回答这个问题，我们在 BEAM 的全部四个上下文规模（官方全量 100 段对话、2,000 道考题、约 178.3M 总 Token）上，基于 MiniMax M4 评估了 Obelisk 2.0，并由独立第三方裁判严格复现 BEAM 官方 Rubric 协议打分（全部 6,046 条检查项零报错）。
+为了验证这一想法的边界，并把 Obelisk 的架构推进到下一阶段，我们构建了 **Plinth**——它本质上是 Obelisk 的下一代形态（也就是我们一直称作的 Obelisk 2.0），延续了保留原始历史与最小原语的设计哲学，同时将底层引擎进一步抽象解耦，为超越纯检索的上下文演化留出了空间。
+
+在 BEAM 的全部四个上下文规模（官方全量 100 段对话、2,000 道考题、约 178.3M 总 Token）上，我们基于 MiniMax M4 评估了 Plinth，并由独立第三方裁判严格复现 BEAM 官方 Rubric 协议打分（全部 6,046 条检查项零报错）。
 
 以下是 Fact-Only 配置的结果。这一配置完全没有启用 Plinth 中额外的知识演化机制，也不包含任何人工编排的抽取流水线，仅由 Agent 自主组合检索原语完成推理。
 
@@ -99,7 +101,7 @@ Agent 可以提出一个假设，寻找支持这一假设的证据，检查检�
 
 </TableNote>
 
-在总计 100 个会话、2,000 道题目的评估中，Obelisk 2.0 (Fact-Only) 取得了 79.85% 的微平均分数（四档宏平均 79.02%）。
+在总计 100 个会话、2,000 道题目的评估中，Plinth (Fact-Only) 取得了 79.85% 的微平均分数（四档宏平均 79.02%）。
 
 <BeamScalingChart />
 
@@ -171,14 +173,14 @@ Agent 并不需要阅读自己的全部历史。它需要的是发现历史中�
 
 而在 Continual Learning 任务中，我们观察到了截然不同的结果。
 
-我们在 CL-Bench 全部 6 个官方环境（`database_exploration`、`codebase_adaptation`、`cohort_studies`、`sales_prediction`、`blind_spectrum_monitoring`、`exploitable_poker`）上评估了正在构建的 Obelisk 2.0。为了确保结论经得起检验，我们在实验纪律上做了严格约束：**6 个截然不同的领域共用同一套完全通用、零任务专属提示词的机制**；在 `codebase_adaptation` 容器中物理剥离了所有未来 git 提交历史以杜绝任何数据泄露；并在两个不同档位的底座模型（MiniMax M4 与轻量级模型 DeepSeek-Flash）上，各自严格配齐了同底座的 Stateless 与官方窗口 ICL（32K / 256K）对照，按 CL-Bench 官方聚合公式计算归一化得分（`Agg. Reward`）与相对无状态基线的持续学习净增益（`Agg. Gain`）：
+我们在 CL-Bench 全部 6 个官方环境（`database_exploration`、`codebase_adaptation`、`cohort_studies`、`sales_prediction`、`blind_spectrum_monitoring`、`exploitable_poker`）上评估了正在构建的 Plinth。为了确保结论经得起检验，我们在实验纪律上做了严格约束：**6 个截然不同的领域共用同一套完全通用、零任务专属提示词的机制**；在 `codebase_adaptation` 容器中物理剥离了所有未来 git 提交历史以杜绝任何数据泄露；并在两个不同档位的底座模型（MiniMax M4 与轻量级模型 DeepSeek-Flash）上，各自严格配齐了同底座的 Stateless 与官方窗口 ICL（32K / 256K）对照，按 CL-Bench 官方聚合公式计算归一化得分（`Agg. Reward`）与相对无状态基线的持续学习净增益（`Agg. Gain`）：
 
 | 系统 | 底座模型 | 领域提示 | `Agg. Reward` ↑ | `Agg. Gain` ↑ | 6 项总费用 |
 | :--- | :--- | :---: | ---: | ---: | ---: |
-| **Obelisk 2.0**<sup>1</sup> | MiniMax M4 | 0 行 | **+0.598** | **+0.584** | — |
+| **Plinth**<sup>1</sup> | MiniMax M4 | 0 行 | **+0.598** | **+0.584** | — |
 | Official ICL<sup>3</sup> | MiniMax M4 | 0 行 | +0.490 | +0.491 | — |
 | Stateless | MiniMax M4 | 0 行 | +0.033 | 0.000 | — |
-| **Obelisk 2.0**<sup>2</sup> | DeepSeek-Flash | 0 行 | **+0.347** | **+0.301** | **$1.47** |
+| **Plinth**<sup>2</sup> | DeepSeek-Flash | 0 行 | **+0.347** | **+0.301** | **$1.47** |
 | Official ICL<sup>3</sup> | DeepSeek-Flash | 0 行 | +0.333 | +0.289 | — |
 | 官方榜 #1 · ICL | Claude Sonnet 4.6 | 无 | +0.196 | +0.241 | $30.43 |
 | 官方榜 #2 · ICL | GPT-5.4 | 无 | +0.189 | +0.247 | $44.71 |
@@ -284,7 +286,7 @@ Agent 不应该仅仅是这一结构的使用者，它也应该能够参与这�
 
 但我们也开始更加关注检索之后所发生的事情：智能如何将信息转化为知识，而知识又如何成为未来智能表现的一部分。
 
-从 Obelisk 到 Obelisk 2.0，我们并没有放弃对于简单性的追求。
+从 Obelisk 到 Plinth，我们并没有放弃对于简单性的追求。
 
 我们只是开始尝试理解，什么样的简单性才是真正充分的。
 

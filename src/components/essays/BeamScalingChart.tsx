@@ -24,7 +24,7 @@ interface Series {
 const SERIES: Series[] = [
   {
     id: 'obelisk',
-    label: 'Obelisk 2.0 (Fact-Only)',
+    label: 'Plinth (Fact-Only)',
     strokeWidth: 3,
     marker: 'circle',
     r: 5.5,
@@ -203,7 +203,7 @@ export function BeamScalingChart({ lang = 'zh' }: BeamScalingChartProps) {
           viewBox={`0 0 ${W} ${H}`}
           className="w-full h-auto block select-none"
           role="img"
-          aria-label="BEAM Scaling Curve：Obelisk 2.0 (Fact-Only) 在 100K、500K、1M、10M 规模上与 Stash、Exabase M-1、Hindsight 及 grep baseline 的对比"
+          aria-label="BEAM Scaling Curve：Plinth (Fact-Only) 在 100K、500K、1M、10M 规模上与 Stash、Exabase M-1、Hindsight 及 grep baseline 的对比"
           onMouseLeave={() => setHovered(null)}
         >
           {/* Horizontal gridlines & Y ticks */}
@@ -442,8 +442,8 @@ export function BeamScalingChart({ lang = 'zh' }: BeamScalingChartProps) {
 
       <figcaption className="t-meta mt-3" style={{ color: 'var(--s-muted)' }}>
         {isEn
-          ? 'Obelisk 2.0 (Fact-Only) across all four BEAM scales (100 sessions / 2,000 questions): 80.27% (100K) → 80.39% (500K) → 80.47% (1M) → 74.95% (10M). Reference baselines from published figures (Exabase M-1, Hindsight, Stash, and grep baseline).'
-          : 'Obelisk 2.0 (Fact-Only) 在 BEAM 全部四个规模（100 会话 / 2,000 题）上的表现：80.27% (100K) → 80.39% (500K) → 80.47% (1M) → 74.95% (10M)。参考基线数据来自对应系统的公开报告（Exabase M-1、Hindsight、Stash 与 grep baseline）。'}
+          ? 'Plinth (Fact-Only) across all four BEAM scales (100 sessions / 2,000 questions): 80.27% (100K) → 80.39% (500K) → 80.47% (1M) → 74.95% (10M). Reference baselines from published figures (Exabase M-1, Hindsight, Stash, and grep baseline).'
+          : 'Plinth (Fact-Only) 在 BEAM 全部四个规模（100 会话 / 2,000 题）上的表现：80.27% (100K) → 80.39% (500K) → 80.47% (1M) → 74.95% (10M)。参考基线数据来自对应系统的公开报告（Exabase M-1、Hindsight、Stash 与 grep baseline）。'}
       </figcaption>
     </figure>
   );

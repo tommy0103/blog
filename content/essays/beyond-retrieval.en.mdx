@@ -77,7 +77,9 @@ Searching through a hundred thousand tokens of history and searching through ten
 
 As history grows, will an agent inevitably drown in volume? Do complex memory-consolidation pipelines become unavoidable at scale?
 
-To find out, we evaluated Obelisk 2.0 on MiniMax M4 across all four context scales of BEAM—the full official benchmark of 100 conversations, 2,000 questions, and roughly 178.3M total tokens—scored by an independent third-party judge faithfully reproducing BEAM's official rubric protocol (6,046 rubric checks with zero errors).
+To test how far that idea truly carries—and to take Obelisk's architecture into its next chapter—we built **Plinth**. In essence, Plinth is the next generation of Obelisk (what we have been developing as Obelisk 2.0): it preserves the same commitment to intact raw history and minimal primitives, while decoupling the underlying engine to leave room for what comes beyond retrieval.
+
+To answer the question of scale, we evaluated Plinth on MiniMax M4 across all four context scales of BEAM—the full official benchmark of 100 conversations, 2,000 questions, and roughly 178.3M total tokens—scored by an independent third-party judge faithfully reproducing BEAM's official rubric protocol (6,046 rubric checks with zero errors).
 
 Below are the results for the **Fact-Only** configuration. It disables all additional knowledge-evolution mechanisms in Plinth and uses no hand-crafted extraction pipeline; the agent simply composes retrieval primitives on its own.
 
@@ -99,7 +101,7 @@ Below are the results for the **Fact-Only** configuration. It disables all addit
 
 </TableNote>
 
-Across all 100 sessions and 2,000 questions, Obelisk 2.0 (Fact-Only) achieves a **79.85%** micro-average score (79.02% macro-average across the four scales).
+Across all 100 sessions and 2,000 questions, Plinth (Fact-Only) achieves a **79.85%** micro-average score (79.02% macro-average across the four scales).
 
 <BeamScalingChart lang="en" />
 
@@ -171,14 +173,14 @@ On `BEAM-100K` (400 questions), adding an agent-maintained knowledge structure n
 
 On continual learning tasks, the picture looked completely different.
 
-We evaluated Obelisk 2.0 across all 6 official environments of CL-Bench (`database_exploration`, `codebase_adaptation`, `cohort_studies`, `sales_prediction`, `blind_spectrum_monitoring`, and `exploitable_poker`). To keep the evidence clean, we enforced strict experimental discipline: **all 6 disparate domains share a single, domain-agnostic mechanism with zero task-specific prompts**; in `codebase_adaptation`, all future git history was physically stripped from the containers to rule out leakage; and across two distinct model tiers (MiniMax M4 and the lightweight DeepSeek-Flash), we paired Obelisk 2.0 against each model's own Stateless and official windowed ICL (32K / 256K) baselines under CL-Bench's official `Agg. Reward` and `Agg. Gain` formulas:
+We evaluated Plinth across all 6 official environments of CL-Bench (`database_exploration`, `codebase_adaptation`, `cohort_studies`, `sales_prediction`, `blind_spectrum_monitoring`, and `exploitable_poker`). To keep the evidence clean, we enforced strict experimental discipline: **all 6 disparate domains share a single, domain-agnostic mechanism with zero task-specific prompts**; in `codebase_adaptation`, all future git history was physically stripped from the containers to rule out leakage; and across two distinct model tiers (MiniMax M4 and the lightweight DeepSeek-Flash), we paired Plinth against each model's own Stateless and official windowed ICL (32K / 256K) baselines under CL-Bench's official `Agg. Reward` and `Agg. Gain` formulas:
 
 | System | Base Model | Domain Prompts | `Agg. Reward` ↑ | `Agg. Gain` ↑ | 6-Task Cost |
 | :--- | :--- | :---: | ---: | ---: | ---: |
-| **Obelisk 2.0**<sup>1</sup> | MiniMax M4 | 0 lines | **+0.598** | **+0.584** | — |
+| **Plinth**<sup>1</sup> | MiniMax M4 | 0 lines | **+0.598** | **+0.584** | — |
 | Official ICL<sup>3</sup> | MiniMax M4 | 0 lines | +0.490 | +0.491 | — |
 | Stateless | MiniMax M4 | 0 lines | +0.033 | 0.000 | — |
-| **Obelisk 2.0**<sup>2</sup> | DeepSeek-Flash | 0 lines | **+0.347** | **+0.301** | **$1.47** |
+| **Plinth**<sup>2</sup> | DeepSeek-Flash | 0 lines | **+0.347** | **+0.301** | **$1.47** |
 | Official ICL<sup>3</sup> | DeepSeek-Flash | 0 lines | +0.333 | +0.289 | — |
 | Official #1 · ICL | Claude Sonnet 4.6 | None | +0.196 | +0.241 | $30.43 |
 | Official #2 · ICL | GPT-5.4 | None | +0.189 | +0.247 | $44.71 |
@@ -284,7 +286,7 @@ Today, we still believe it.
 
 We are simply paying closer attention to what happens after retrieval: how intelligence turns information into knowledge, and how that knowledge becomes part of future intelligence.
 
-From Obelisk to Obelisk 2.0, we have not abandoned the pursuit of simplicity.
+From Obelisk to Plinth, we have not abandoned the pursuit of simplicity.
 
 We are just beginning to understand what kind of simplicity is truly sufficient.
 
