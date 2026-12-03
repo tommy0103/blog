@@ -1,0 +1,104 @@
+/* ==========================================================================
+   Design Tokens — Contemporary Cool-Mineral Space
+   One neutral ramp, one clear accent, one structural-tension hue for diagrams.
+   ========================================================================== */
+
+:root {
+  --s-bg: #F6F8F9;
+  --s-bg-subtle: #ECF0F2;
+  --s-ink: #0D1319;
+  --s-body: #1A232C;
+  --s-muted: #50606D;
+  --s-accent: #225475;
+  --s-accent-soft: rgba(34, 84, 117, 0.10);
+  --s-tension: #9A4D3E;
+  --s-tension-soft: rgba(154, 77, 62, 0.09);
+  --s-rule: #D0D8DE;
+  --s-rule-soft: rgba(13, 19, 25, 0.08);
+  --s-node-fill: #FAFBFB;
+
+  --blog-font: var(--font-latin), var(--font-cjk), "Iowan Old Style", "Songti SC", Georgia, serif;
+  --code-font: "SF Mono", ui-monospace, "Menlo", "Monaco", monospace;
+}
+
+:root[data-theme="dark"] {
+  --s-bg: #11161B;
+  --s-bg-subtle: #182028;
+  --s-ink: #E2E8ED;
+  --s-body: #CBD4DC;
+  --s-muted: #8898A6;
+  --s-accent: #7FB0D6;
+  --s-accent-soft: rgba(127, 176, 214, 0.14);
+  --s-tension: #DF826F;
+  --s-tension-soft: rgba(223, 130, 111, 0.12);
+  --s-rule: #25313C;
+  --s-rule-soft: rgba(226, 232, 237, 0.09);
+  --s-node-fill: #151C23;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --s-bg: #11161B;
+    --s-bg-subtle: #182028;
+    --s-ink: #E2E8ED;
+    --s-body: #CBD4DC;
+    --s-muted: #8898A6;
+    --s-accent: #7FB0D6;
+    --s-accent-soft: rgba(127, 176, 214, 0.14);
+    --s-tension: #DF826F;
+    --s-tension-soft: rgba(223, 130, 111, 0.12);
+    --s-rule: #25313C;
+    --s-rule-soft: rgba(226, 232, 237, 0.09);
+    --s-node-fill: #151C23;
+  }
+}
+
+/* ==========================================================================
+   CJK-Calibrated 4-Step Typographic Scale
+   1 font family (Newsreader + Noto Serif SC), 1 normal weight (400; 300 on h1)
+   ========================================================================== */
+
+.t-display {
+  font-size: clamp(2.25rem, 4.8vw, 3.6rem);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.t-display-monument {
+  font-size: clamp(3rem, 7.2vw, 5.5rem);
+  font-weight: 300;
+  line-height: 0.96;
+  letter-spacing: -0.036em;
+}
+
+.t-display-deck {
+  font-size: clamp(1.3rem, 2.25vw, 1.85rem);
+  font-weight: 300;
+  font-style: italic;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+}
+
+.t-heading {
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+.t-body {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.9;
+}
+
+.t-meta {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.65;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}

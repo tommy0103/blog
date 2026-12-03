@@ -1,0 +1,26 @@
+# dependencies
+node_modules
+.pnp
+.pnp.*
+
+# next.js
+.next/
+out/
+
+# build
+build
+dist
+
+# misc
+.DS_Store
+*.pem
+.env*.local
+next-env.d.ts
+*.tsbuildinfo
+
+# local notebook metadata & unpublished drafts
+content/**/notebook.db*
+content/**/Search Index/
+content/**/.lock
+content/**/.nosync
+content/essays/less-is-more-perhaps.mdx

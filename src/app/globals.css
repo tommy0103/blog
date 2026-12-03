@@ -1,0 +1,263 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+html {
+  background-color: var(--s-bg);
+  color: var(--s-body);
+  font-family: var(--blog-font);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--s-bg);
+  color: var(--s-body);
+  min-height: 100vh;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+/* Ensure SVGs inherit our single serif voice cleanly */
+svg text {
+  font-family: var(--blog-font);
+}
+
+/* Monospace reserved strictly for literal code blocks */
+pre,
+pre code {
+  font-family: var(--code-font);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 1.5px solid var(--s-accent);
+  outline-offset: 2px;
+}
+
+/* Smooth diagram state transitions */
+.diag-layer {
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.diag-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.diag-visible {
+  opacity: 1;
+}
+
+/* Quiet essay prose rhythm (no bold bombs, single-purpose h2 top hairline) */
+.essay-prose > * + * {
+  margin-top: 1.05rem;
+}
+
+.essay-prose h2 {
+  position: relative;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--s-ink);
+  margin-top: 3.25rem;
+  margin-bottom: 1.35rem;
+  padding-top: 1.65rem;
+  border-top: 1px solid var(--s-rule);
+  scroll-margin-top: 2.5rem;
+}
+
+.essay-prose h3 {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--s-ink);
+  margin-top: 2rem;
+  margin-bottom: 0.65rem;
+}
+
+.essay-prose p {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.82;
+  color: var(--s-body);
+}
+
+.essay-prose a {
+  color: var(--s-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.essay-prose blockquote {
+  margin: 1.85rem 0;
+  padding-left: 1.25rem;
+  border-left: 1.5px solid var(--s-accent);
+  color: var(--s-ink);
+}
+
+.essay-prose blockquote p {
+  color: var(--s-ink);
+}
+
+.essay-prose ul,
+.essay-prose ol {
+  margin-top: 1.35rem;
+  margin-bottom: 1.35rem;
+  padding-left: 1.25rem;
+  font-size: 16px;
+  line-height: 1.82;
+}
+
+.essay-prose li + li {
+  margin-top: 0.45rem;
+}
+
+.essay-prose pre {
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 1rem 1.25rem;
+  border-radius: 4px;
+  background-color: var(--s-bg-subtle);
+  border: 1px solid var(--s-rule);
+  overflow-x: auto;
+}
+
+.essay-prose hr {
+  border: 0;
+  border-top: 1px solid var(--s-rule);
+  margin: 2.75rem 0;
+}
+
+.essay-table-wrap {
+  margin: 2rem 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 1024px) {
+  .essay-table-wrap,
+  .essay-table-note,
+  .essay-figure-wide {
+    width: min(56rem, calc(100vw - 5rem));
+    max-width: none;
+    margin-left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+.essay-table-note {
+  margin-top: -1.25rem;
+  margin-bottom: 2rem;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--s-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.essay-table-note p {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--s-muted);
+  margin: 0;
+}
+
+.essay-table-note p + p {
+  margin-top: 0.25rem;
+}
+
+.essay-prose sup {
+  font-size: 0.72em;
+  line-height: 0;
+  color: var(--s-accent);
+  margin-left: 1px;
+}
+
+.essay-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+
+.essay-prose thead th {
+  font-weight: 500;
+  color: var(--s-ink);
+  padding: 0.65rem 0.7rem;
+  border-bottom: 1.5px solid var(--s-rule);
+  white-space: nowrap;
+}
+
+.essay-prose thead th:not([align]),
+.essay-prose tbody td:not([align]) {
+  text-align: left;
+}
+
+.essay-prose thead th[align="right"],
+.essay-prose tbody td[align="right"] {
+  text-align: right;
+}
+
+.essay-prose thead th[align="center"],
+.essay-prose tbody td[align="center"] {
+  text-align: center;
+}
+
+.essay-prose tbody td {
+  padding: 0.62rem 0.7rem;
+  border-bottom: 1px solid var(--s-rule-soft);
+  color: var(--s-body);
+  vertical-align: top;
+}
+
+.essay-prose thead th:first-child,
+.essay-prose tbody td:first-child {
+  padding-left: 0.55rem;
+  white-space: nowrap;
+}
+
+.essay-prose thead th:last-child,
+.essay-prose tbody td:last-child {
+  padding-right: 0.55rem;
+}
+
+.essay-prose tbody tr:has(> td:first-child > strong) {
+  background-color: var(--s-accent-soft);
+}
+
+.essay-prose tbody tr:has(> td:first-child > strong) td {
+  color: var(--s-ink);
+}
+
+.essay-prose tbody tr:last-child td {
+  border-bottom: 1px solid var(--s-rule);
+}
+
+.essay-prose strong {
+  font-weight: 500;
+  color: var(--s-ink);
+}
+
+.essay-prose code {
+  font-family: var(--code-font);
+  font-size: 0.86em;
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+  background-color: var(--s-bg-subtle);
+  color: var(--s-ink);
+}
+
+.essay-prose pre code {
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+}

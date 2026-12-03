@@ -1,0 +1,293 @@
+---
+title: "Beyond Retrieval"
+titleSuffix: "The Search for Minimal Sufficient Structure"
+subtitle: "On agent memory, continual learning, and building a Context Engine that scales with intelligence."
+date: "2026-12"
+readingMinutes: 14
+motif: "beyond-retrieval"
+---
+
+Six months ago, when we started building Obelisk, we began with a relatively simple thesis:
+
+*Retrieval is Reasoning.*
+
+We believed an agent's history should not be treated merely as raw material waiting to be compressed, summarized, or distilled into memories. History itself is an extraordinarily rich source of context—an object that intelligence can act upon directly.
+
+Following that conviction, we adopted a straightforward design in Obelisk: preserve raw records intact, and give the agent SQL, full-text search, and Code Mode so it can operate directly over its own past.
+
+Rather than prescribing how an agent ought to remember, we wanted to give it a clean enough information structure and let it decide how to use that information on its own.
+
+Six months later, we are more convinced of that principle than ever.
+
+At the same time, we have also come to see its boundary.
+
+This essay is about both.
+
+<SectionHeading index="01">Maybe Too Much</SectionHeading>
+
+Much of the work in Agent Memory over the past few years rests on an implicit assumption: raw information is unfit for long-term use, so we must first transform it into something more digestible.
+
+We extract entities, build knowledge graphs, generate summaries, merge memories, design elaborate memory lifecycles, and try to decide in advance what should be kept and what should be forgotten.
+
+That work certainly has value.
+
+Yet it also introduces an awkward problem: any upfront processing of information smuggles in assumptions about how that information will be used in the future.
+
+A summary assumes certain details will never matter again. A fact-extraction pipeline assumes it knows what counts as an important fact. A predefined knowledge schema assumes the relations it encodes are the exact relations the agent will need later.
+
+In practice, most of those assumptions are made before the real question has even appeared.
+
+Once information is discarded, even a far more capable future intelligence cannot reliably recover it.
+
+When we built Obelisk, we took the opposite path.
+
+What if we preserved raw history as faithfully as possible, and deferred those decisions until the moment they actually had to be made?
+
+Instead of building a system that decides what an agent should remember, build a system that lets the agent decide what it needs to know.
+
+Over the past six months, that seemingly modest shift has delivered substantial returns.
+
+<SectionHeading index="02">Retrieval is Reasoning</SectionHeading>
+
+In a traditional RAG stack, retrieval is treated as a separate stage that happens before reasoning.
+
+A retriever fetches candidate documents, a reranker sorts them, and a language model reasons over whatever comes back.
+
+For an agent, retrieval can be something fundamentally different.
+
+An agent can form a hypothesis, search for evidence that supports or refutes it, inspect the results, spot a contradiction, and issue a sharper follow-up query.
+
+It can aggregate across multiple sessions, reconstruct the exact chronology of events, and uncover connections between observations that initially looked unrelated.
+
+At that point, retrieval is no longer a function mapping a query to a list of chunks—it is part of the reasoning process itself.
+
+That is why Obelisk gave agents direct SQL queries and Code Mode from very early on.
+
+Rather than designing a dedicated endpoint for every conceivable memory behavior, we wanted to provide a small set of expressive primitives over a well-defined information structure.
+
+A capable agent can compose those primitives into retrieval strategies we never explicitly engineered, without any of those strategies needing to be hardcoded into the memory system.
+
+Intelligence already lives inside the model. Our job is simply to give it a worthy substrate to act upon.
+
+<SectionHeading index="03">How Far Does Retrieval Scale?</SectionHeading>
+
+The obvious next question is scale.
+
+Searching through a hundred thousand tokens of history and searching through ten million tokens of history sound like two completely different problems.
+
+As history grows, will an agent inevitably drown in volume? Do complex memory-consolidation pipelines become unavoidable at scale?
+
+To find out, we evaluated Obelisk 2.0 on MiniMax M4 across all four context scales of BEAM—the full official benchmark of 100 conversations, 2,000 questions, and roughly 178.3M total tokens—scored by an independent third-party judge faithfully reproducing BEAM's official rubric protocol (6,046 rubric checks with zero errors).
+
+Below are the results for the **Fact-Only** configuration. It disables all additional knowledge-evolution mechanisms in Plinth and uses no hand-crafted extraction pipeline; the agent simply composes retrieval primitives on its own.
+
+| Scale | Sessions / Q | Avg. History | BEAM Score | Uncached Input / Q | History Share | Avg. Turns | Cache Hit |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100K | 20 / 400 | ~153K | **80.27%** | 24.1K | 15.8% | 7.53 | 86.1% |
+| 500K | 35 / 700 | ~554K | **80.39%** | 32.8K | 5.9% | 9.81 | 88.1% |
+| 1M<sup>1</sup> | 35 / 700 | ~1.14M | **80.47%** | 39.6K | 3.5% | 10.57 | 88.9% |
+| 10M<sup>2</sup> | 10 / 200 | ~11.59M | **74.95%** | 49.1K | 0.42% | 12.55 | 90.8% |
+| **Overall** | **100 / 2,000** | **~178.3M**<sup>3</sup> | **79.85%** | **35.0K** | — | **9.88** | **88.6%** |
+
+<TableNote>
+
+<sup>1</sup> BEAM-1M includes 4 hybrid-indexed sessions (80.76%) and 31 pure local SQLite FTS5 sessions (80.44%).
+
+<sup>2</sup> BEAM-10M drops embeddings entirely (100% local SQLite FTS5; local ingestion completes in 82.9s).
+
+<sup>3</sup> Cumulative raw tokens across all 100 conversations; overall score is the 2,000-question micro-average (79.02% macro-average).
+
+</TableNote>
+
+Across all 100 sessions and 2,000 questions, Obelisk 2.0 (Fact-Only) achieves a **79.85%** micro-average score (79.02% macro-average across the four scales).
+
+<BeamScalingChart lang="en" />
+
+The headline scores are encouraging, but what matters far more is the shape of this scaling curve—and a few counterintuitive facts underneath it:
+
+- **Leading across every scale with virtually zero degradation from 100K to 1M**: Performance stays flat between 80.27% and 80.47% across a 10× jump in history length. At 1M, Fact-Only leads Stash by `+3.6pp`, Exabase M-1 by `+5.5pp`, Hindsight by `+6.6pp`, and the grep baseline by `+14.8pp`. Even across a 100× jump to 10M, it holds 74.95%—leading Stash (`+2.4pp`), Exabase M-1 (`+7.0pp`), Hindsight (`+10.9pp`), and grep (`+22.2pp`).
+- **Pure local SQLite FTS5 matches hybrid vector search at million-token scale**: On BEAM-1M, the 4 sessions indexed with hybrid embeddings averaged 80.76%, while the remaining 31 sessions using pure local SQLite FTS5 averaged 80.44%—a gap of just 0.32pp, with pure FTS5 taking 2.56 fewer turns on average. At 10M (476 MB of raw text, 208,696 turns), we drop embeddings altogether: pure local ingestion finishes in 82.9 seconds, with no vector database, no embedding index, and no semantic consolidation pipeline, yet still reaches 74.95%.
+- **Sublinear token growth and model generality**: From the smallest tier to the largest, average history length grows roughly 76× (153K → 11.59M), while uncached input tokens per question grow only ~2× (24.1K → 49.1K)—at 10M, the agent inspects just 0.42% of the underlying history per question. Nor does this depend on a single frontier model: running the exact same Fact-Only setup on `BEAM-100K` (400 questions) with the lightweight `DeepSeek-Flash` reaches **81.13%** in an average of 5.73 turns, for a total inference cost of **$1.75** (~$0.0044 per question).
+
+An agent does not need to read its entire past. It needs to discover which parts of its past bear on the current reasoning step, and how to work with them. A relatively simple system with a clean information structure and expressive retrieval primitives remains effective far beyond the scale we initially expected.
+
+Yet breaking down the 5.32pp drop at 10M across BEAM's 10 capability dimensions reveals an equally sharp boundary signal: 9 of the 10 dimensions remain resilient at ten-million-token scale (`knowledge_update` 90.00%, `instruction_following` 88.75%, `preference_following` 86.25%, `information_extraction` 85.00%, `summarization` 79.90%, `temporal_reasoning` 77.50%). Almost the entire decline concentrates in a single dimension—**`multi_session_reasoning`** (falling from 74.83% at 1M to 37.38% at 10M), dominated by questions requiring exact global counts, accumulation, or synthesis across a hundred separate sessions.
+
+Perhaps we have long underestimated intelligence's own capacity to navigate raw information. Yet at this scale, the boundary of pure retrieval also comes cleanly into focus.
+
+<SectionHeading index="04">Intelligence Does Not Belong in the Pipeline</SectionHeading>
+
+In AI engineering, we often build external scaffolding around models to compensate for their current limitations, and that is frequently sensible engineering.
+
+Still, it is worth distinguishing between two fundamentally different kinds of structure: structure that expands what intelligence can act upon, and structure that tries to make decisions on intelligence's behalf.
+
+Consider a memory system that decides in advance which facts are important, when memories should be consolidated, and how they may be retrieved. As models grow stronger, the assumptions baked into that system begin to hold the model back:
+
+- The model may now be capable of understanding a relationship that the memory system never preserved.
+- The model may discover a more effective retrieval strategy that the system's narrow interface cannot express.
+- The model may recognize that a seemingly incidental past event is decisive for the problem at hand—only to find it was discarded during an earlier compaction pass.
+
+A system engineered around yesterday's limitations easily becomes tomorrow's bottleneck.
+
+When designing Context Infrastructure, we prefer to ask a different question: what can we give an agent so that it naturally becomes more effective as its own intelligence grows, without forcing us to redesign the system every generation?
+
+A good abstraction gets used more effectively by a smarter mind, rather than dictating in advance what that mind is allowed to do.
+
+<SectionHeading index="05">Retrieval is not Enough</SectionHeading>
+
+At this point, a tempting conclusion presents itself: perhaps Agent Memory is simply an under-solved retrieval problem. We do not think so.
+
+In fact, over the past several months, an increasing share of our work has focused precisely on problems that retrieval alone cannot satisfactorily solve.
+
+Imagine an agent interacting with an unfamiliar environment. At the beginning, it understands almost nothing about how that world behaves.
+
+As interaction unfolds, it observes patterns, forms hypotheses, acts on them, and receives new feedback. Some hypotheses turn out to be wrong; some hold only under specific conditions; others were once true and quietly become obsolete as the environment drifts.
+
+Every one of those experiences can be faithfully preserved in the raw log. Yet preserving experience and learning from experience are not the same thing.
+
+A retrieval system helps an agent answer: *what happened in the past?*
+
+A system capable of continual learning must also help an agent answer: *given everything that has happened, what should I believe right now—and how should that belief change what I do next?*
+
+This distinction becomes sharpest when the answer does not exist inside any single historical record.
+
+Knowledge often has to be induced across many separate observations, its validity conditioned on shifting context. An agent may also need to revise a once-successful strategy the moment contradictory evidence arrives.
+
+In principle, an agent could re-derive every lesson from raw history from scratch whenever needed—but perpetually rediscovering what you have already understood is a poor way to accumulate experience.
+
+> Having access to your past and being changed by your past are two different things.
+
+That gap is where our current work begins.
+
+<SectionHeading index="06">From Retrieval to Continual Learning</SectionHeading>
+
+We are drawn to benchmarks like CL-Bench because they test capabilities that conventional memory benchmarks barely measure.
+
+An agent can possess superb recall and still struggle to adapt to a shifting environment. Conversely, a structure that dramatically improves continual learning may add almost nothing to a task that merely asks for historical fact lookup.
+
+We saw this exact divergence in our own experiments.
+
+On `BEAM-100K` (400 questions), adding an agent-maintained knowledge structure nudged the Fact-Only score only modestly—from 80.27% to 80.92% (`+0.65pp`). Although it produced clear lifts on state-tracking dimensions such as `instruction_following` (91.88% → 97.50%, `+5.62pp`), `knowledge_update` (76.25% → 81.25%, `+5.00pp`), `information_extraction` (91.25% → 95.00%, `+3.75pp`), and `abstention` (77.50% → 81.25%, `+3.75pp`), the aggregate gain on pure recall remained restrained.
+
+On continual learning tasks, the picture looked completely different.
+
+We evaluated Obelisk 2.0 across all 6 official environments of CL-Bench (`database_exploration`, `codebase_adaptation`, `cohort_studies`, `sales_prediction`, `blind_spectrum_monitoring`, and `exploitable_poker`). To keep the evidence clean, we enforced strict experimental discipline: **all 6 disparate domains share a single, domain-agnostic mechanism with zero task-specific prompts**; in `codebase_adaptation`, all future git history was physically stripped from the containers to rule out leakage; and across two distinct model tiers (MiniMax M4 and the lightweight DeepSeek-Flash), we paired Obelisk 2.0 against each model's own Stateless and official windowed ICL (32K / 256K) baselines under CL-Bench's official `Agg. Reward` and `Agg. Gain` formulas:
+
+| System | Base Model | Domain Prompts | `Agg. Reward` ↑ | `Agg. Gain` ↑ | 6-Task Cost |
+| :--- | :--- | :---: | ---: | ---: | ---: |
+| **Obelisk 2.0**<sup>1</sup> | MiniMax M4 | 0 lines | **+0.598** | **+0.584** | — |
+| Official ICL<sup>3</sup> | MiniMax M4 | 0 lines | +0.490 | +0.491 | — |
+| Stateless | MiniMax M4 | 0 lines | +0.033 | 0.000 | — |
+| **Obelisk 2.0**<sup>2</sup> | DeepSeek-Flash | 0 lines | **+0.347** | **+0.301** | **$1.47** |
+| Official ICL<sup>3</sup> | DeepSeek-Flash | 0 lines | +0.333 | +0.289 | — |
+| Official #1 · ICL | Claude Sonnet 4.6 | None | +0.196 | +0.241 | $30.43 |
+| Official #2 · ICL | GPT-5.4 | None | +0.189 | +0.247 | $44.71 |
+| Official #3 · Claude Code | Claude Sonnet 4.6 | None | +0.185 | +0.233 | $36.68 |
+| Official #5 · Mem0 | GPT-5.4 | None | +0.148 | +0.207 | $78.67 |
+
+<TableNote>
+
+<sup>1</sup> Universal zero-prompt configuration; surpasses Official #1 on all 6/6 environments (3.05× Official #1).
+
+<sup>2</sup> Universal zero-prompt configuration; surpasses Official #1 on 4/6 environments (1.77× Official #1) at ~1/20th the cost.
+
+<sup>3</sup> Evaluated with each task's official context window (32K / 256K) on the matched base model.
+
+</TableNote>
+
+Looking closely at the 6 individual environments illustrates what it actually means for an agent to be changed by its past:
+
+| CL-Bench Task | Horizon | Official #1 | DeepSeek-Flash | MiniMax M4 |
+| :--- | ---: | ---: | ---: | ---: |
+| `database_exploration` | 40 items | +22.05 | **+25.33** | **+26.93**<sup>1</sup> |
+| `codebase_adaptation`<sup>2</sup> | 19 items | +11.58 | **+13.95** | **+15.93** |
+| `cohort_studies`<sup>3</sup> | 20 studies | -0.052 | -0.227 | **+0.359** |
+| `sales_prediction`<sup>4</sup> | 12 yrs | +10.07 | **+10.50** | **+10.79** |
+| `blind_spectrum_monitoring`<sup>5</sup> | 90 scans | +46.20 | **+46.57** | **+59.28** |
+| `exploitable_poker`<sup>6</sup> | 120 hands | +343.0 BB | +58.2 BB | **+914.0 BB** |
+
+<TableNote>
+
+<sup>1</sup> 36/40 solved; both models comfortably surpass Official #1.
+
+<sup>2</sup> Zero-leak re-evaluation with all future git history physically stripped; both models pass 19/19, and MiniMax M4 cuts steps by 55.2% vs. matched Stateless (317 → 142).
+
+<sup>3</sup> Zero domain hints; all 12 leaderboard systems score negative. MiniMax M4 posts the sole positive score (2.31× matched zero-hint 32K ICL at +0.156); DeepSeek-Flash ranks #3 on the official board.
+
+<sup>4</sup> MiniMax M4 stabilizes at 0.97–0.98 across later stages while matched Stateless decays from 0.57 to 0.41.
+
+<sup>5</sup> MiniMax M4 achieves 0.659 mean IoU (0.818 in Stage 3), edging past matched untruncated 256K ICL (+58.57).
+
+<sup>6</sup> MiniMax M4 reaches 80.3% of the theoretical Oracle ceiling (5.0× matched 32K ICL at +184.0 BB).
+
+</TableNote>
+
+Two environments stand out in particular. In **`cohort_studies`**, where all 12 official leaderboard entries finish negative under zero domain hints, the agent relies on self-maintained hypotheses and falsification to post the sole positive score (`+0.359`). In **`exploitable_poker`**, across 5 stages of rotating and returning opponents, when an early opponent returns in Stage 2 for just 10 hands, the agent leverages its previously distilled opponent model to win `+495.0 BB` in that window alone—whereas the matched 32K ICL baseline, constrained by context truncation, finishes the entire 120-hand match at `+184.0 BB`. Even on lightweight `DeepSeek-Flash`, the zero-prompt universal system reaches `+0.347` (1.77× Official #1) at a total cost of just `$1.47` across all 6 benchmarks (~1/20th of Official #1's `$30.43`).
+
+Worth emphasizing: we did not design a bespoke memory architecture for each domain. What we are exploring is a single, general mechanism.
+
+For now, we are keeping the exact details of these experiments—and how Plinth works under the hood—under wraps.
+
+Even so, these results have already crystallized one core judgment: the value of an information structure cannot be judged apart from the cognitive activity it serves.
+
+- A structure that contributes very little to pure recall can be transformative for learning.
+- A system that dramatically improves recall will not necessarily help an agent learn from experience.
+
+For that reason, we are reluctant to treat historical lookup benchmarks as the final word on what Agent Memory should become.
+
+The importance of retrieval does not mean every other cognitive activity can be ignored.
+
+<SectionHeading index="07">The Search for Minimal Sufficient Structure</SectionHeading>
+
+If pure retrieval is not enough, should we retreat back into ever more intricate memory pipelines?
+
+Not necessarily.
+
+A far more interesting direction is to search for the smallest possible set of abstractions that allows an agent to effectively accumulate, organize, and revise its understanding of the world. We call this direction *The Search for Minimal Sufficient Structure*.
+
+- We seek **minimal** because every unnecessary assumption risks constraining how intelligence uses information.
+- We insist on **sufficient** because simplicity is not an end in itself; the system still has to support the cognitive activities we genuinely care about.
+
+What we want to eliminate was never structure itself, but structures that try to decide in advance how intelligence ought to think.
+
+In our view, a sound information structure should preserve raw history intact, allow knowledge to form out of experience, and allow that knowledge to evolve continuously as new evidence arrives.
+
+The agent should not merely consume this structure—it should participate in evolving it. Rather than pre-encoding every possible mode of learning, we want to provide the conditions under which learning naturally happens.
+
+That is the direction Plinth is exploring. As for what that structure actually looks like and how we built it, allow us to keep a bit of suspense for a little longer.
+
+What we can say today is that it is not a pile of domain-specific memory heuristics. On the contrary, the deeper we pushed into these questions, the fewer core abstractions we turned out to need.
+
+Perhaps the problem was never quite as complicated as it seemed—once you look at it from the right angle.
+
+<SectionHeading index="08">The Context Engine that Scales with Intelligence</SectionHeading>
+
+Perhaps the phrase *Memory System* itself has narrowed how we think about the problem.
+
+We usually picture memory as a mechanism for storing information so it can be fetched again later. What an agent needs goes well beyond that: it needs to judge what is relevant, build knowledge from experience, revise prior beliefs when the world shifts, and bring the right context into active reasoning.
+
+Rather than a Memory System, we prefer to call what we are building a **Context Engine**.
+
+A good Context Engine does not exist merely to patch over a model's weaknesses—it amplifies intelligence itself along three dimensions:
+
+- As a model's reasoning grows stronger, it uses the existing information structure more effectively.
+- As a model's capacity for abstraction grows, it accumulates knowledge more effectively.
+- As a model's grasp of uncertainty and contradiction deepens, it revises its picture of the world more effectively.
+
+None of that should depend on us pre-building a separate pipeline for each capability.
+
+What we want to build is a system that scales with intelligence.
+
+Six months ago, we began building Obelisk from a single idea: *Retrieval is Reasoning*.
+
+Today, we still believe it.
+
+We are simply paying closer attention to what happens after retrieval: how intelligence turns information into knowledge, and how that knowledge becomes part of future intelligence.
+
+From Obelisk to Obelisk 2.0, we have not abandoned the pursuit of simplicity.
+
+We are just beginning to understand what kind of simplicity is truly sufficient.
+
+---
+
+Plinth — Context Engines that Scale with Intelligence.
